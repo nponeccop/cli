@@ -46,6 +46,7 @@ const _stcache = Symbol.for('statCache')
 
 // used by Reify mixin
 const _addNodeToTrashList = Symbol.for('addNodeToTrashList')
+const _resolveUnmetDepsFromBundles = Symbol.for('resolveUnmetDepsFromBundles')
 
 // Push items in, pop them sorted by depth and then path
 // Sorts physically shallower deps up to the front of the queue, because
@@ -1568,5 +1569,50 @@ This is a one-time fix-up, please be patient...
     }
 
     return this.reify(options)
+  }
+
+  // After _loadBundlesAndUpdateTrees transplants bundled nodes into the
+  // idealTree, those nodes may have unmet edges to non-bundled transitive
+  // deps (e.g. a bundled package that lists a regular dependency which was
+  // not included in the tarball).  This method scans the current idealTree
+  // for any such unmet edges and re-queues the affected nodes so that
+  // #buildDepStep resolves the missing deps before the lockfile is written.
+  async [_resolveUnmetDepsFromBundles] () {
+    const nodesToQueue = []
+    for (const node of this.idealTree.inventory.values()) {
+      if (node.root !== this.idealTree) {
+        continue
+      }
+      let hasUnmet = false
+      for (const edge of node.edgesOut.values()) {
+        if (!edge.to || !edge.valid) {
+          // peerOptional edges without an explicit request are fine to leave
+          if (edge.type === 'peerOptional' && !this.#explicitRequests.has(edge)) {
+            continue
+          }
+          hasUnmet = true
+          break
+        }
+      }
+      if (hasUnmet) {
+        this.#depsSeen.delete(node)
+        nodesToQueue.push(node)
+      }
+    }
+    if (!nodesToQueue.length) {
+      return
+    }
+    // Re-create the idealTree tracker that buildIdealTree already finished,
+    // because #buildDepStep uses it for progress reporting.
+    this.addTracker('idealTree')
+    try {
+      for (const node of nodesToQueue) {
+        this.addTracker('idealTree', node.name, node.location)
+        this.#depsQueue.push(node)
+      }
+      await this.#buildDepStep()
+    } finally {
+      this.finishTracker('idealTree')
+    }
   }
 }

@@ -3890,3 +3890,115 @@ t.test('externalOptionalDependencies excludes inert optional node with installSt
 
   t.end()
 })
+
+// Regression test: npm install should write non-bundled transitive deps of
+// bundled packages to the lockfile, so that npm ci can validate them.
+//
+// Chain: outer@1.0.0 bundles inner@1.0.0 (via bundleDependencies), but
+// inner@1.0.0 lists unbundled@1.0.0 as a regular (non-bundled) dependency.
+// Before the fix, reify() would not resolve or record unbundled in the lock
+// file, causing npm ci to fail with "Missing: unbundled from lock file".
+t.test('bundled dep with non-bundled transitive dep is written to lockfile', async t => {
+  const tarStream = require('tar-stream')
+  const { Writable } = require('node:stream')
+  const { createGzip } = require('node:zlib')
+
+  // Helper: build a minimal .tgz buffer for a package.
+  // `entries` is an array of { name, content } where content is a string.
+  // The tarball root directory is always 'package/' (npm convention).
+  async function makeTarball (entries) {
+    const pack = tarStream.pack()
+    const gzip = createGzip()
+
+    const chunks = []
+    const out = new Writable({
+      write (chunk, _enc, cb) { chunks.push(chunk); cb() },
+    })
+
+    pack.pipe(gzip).pipe(out)
+
+    for (const { name, content } of entries) {
+      await new Promise((res, rej) => {
+        const buf = Buffer.from(content)
+        pack.entry({ name: `package/${name}`, size: buf.length }, buf, (err) => {
+          if (err) {
+            rej(err)
+          } else {
+            res()
+          }
+        })
+      })
+    }
+
+    pack.finalize()
+
+    return new Promise((res, rej) => {
+      out.on('finish', () => res(Buffer.concat(chunks)))
+      out.on('error', rej)
+    })
+  }
+
+  // unbundled@1.0.0 — a plain package with no deps
+  const unbundledPkg = { name: 'unbundled', version: '1.0.0' }
+  const unbundledTgz = await makeTarball([
+    { name: 'package.json', content: JSON.stringify(unbundledPkg) },
+  ])
+
+  // inner@1.0.0 — bundled inside outer, has a regular dep on unbundled
+  const innerPkg = { name: 'inner', version: '1.0.0', dependencies: { unbundled: '*' } }
+
+  // outer@1.0.0 — bundles inner; the tarball ships inner pre-bundled
+  const outerPkg = {
+    name: 'outer',
+    version: '1.0.0',
+    bundleDependencies: ['inner'],
+    dependencies: { inner: '*' },
+  }
+  const outerTgz = await makeTarball([
+    { name: 'package.json', content: JSON.stringify(outerPkg) },
+    { name: 'node_modules/inner/package.json', content: JSON.stringify(innerPkg) },
+  ])
+
+  // Use createRegistry in non-mock mode so we can register our own interceptors
+  const registry = createRegistry(t, false)
+
+  registry.nock
+    .get('/outer').reply(200, registry.manifest({
+      name: 'outer',
+      packuments: [{
+        version: '1.0.0',
+        bundleDependencies: ['inner'],
+        dependencies: { inner: '*' },
+      }],
+    }))
+    .get('/outer/-/outer-1.0.0.tgz').reply(200, outerTgz)
+    // inner is pre-bundled in the outer tarball; npm fetches its manifest
+    // only if it needs to resolve a version, which it does not here since
+    // the tarball already ships the resolved copy.
+    .get('/unbundled').reply(200, registry.manifest({
+      name: 'unbundled',
+      packuments: [{ version: '1.0.0' }],
+    }))
+    .get('/unbundled/-/unbundled-1.0.0.tgz').reply(200, unbundledTgz)
+
+  const path = t.testdir({
+    'package.json': JSON.stringify({
+      name: 'myapp',
+      version: '1.0.0',
+      dependencies: { outer: '*' },
+    }),
+  })
+
+  const arb = newArb({ path })
+  await arb.reify()
+
+  const lock = JSON.parse(fs.readFileSync(resolve(path, 'package-lock.json'), 'utf8'))
+  const pkgs = lock.packages
+
+  t.ok(pkgs['node_modules/outer'], 'outer is in the lockfile')
+  t.ok(pkgs['node_modules/outer/node_modules/inner'], 'inner (bundled) is in the lockfile')
+  t.ok(pkgs['node_modules/unbundled'],
+    'unbundled (non-bundled transitive dep of a bundled pkg) is written to lockfile')
+  t.equal(pkgs['node_modules/unbundled']?.version, '1.0.0',
+    'unbundled version is correct in lockfile')
+})

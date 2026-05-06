@@ -61,6 +61,7 @@ const _saveIdealTree = Symbol.for('saveIdealTree')
 
 // defined by build-ideal-tree mixin
 const _resolvedAdd = Symbol.for('resolvedAdd')
+const _resolveUnmetDepsFromBundles = Symbol.for('resolveUnmetDepsFromBundles')
 // used by build-ideal-tree mixin
 const _addNodeToTrashList = Symbol.for('addNodeToTrashList')
 
@@ -922,6 +923,16 @@ module.exports = cls => class Reifier extends cls {
       if (maxBundleDepth !== -1) {
         this.#pruneBundledMetadeps(bundlesByDepth)
         this[_diffTrees]()
+        // Bundled nodes transplanted into idealTree may have unmet edges to
+        // non-bundled transitive deps that were never resolved during
+        // buildIdealTree (because they were skipped as bundled at that time).
+        // Re-queue any node with unmet edges so those deps get resolved and
+        // written to the lockfile before _saveIdealTree runs.  Then recompute
+        // the diff so that _unpackNewModules installs the newly resolved deps.
+        return this[_resolveUnmetDepsFromBundles]().then(() => {
+          this[_diffTrees]()
+          time.end('reify:loadBundles')
+        })
       }
       time.end('reify:loadBundles')
       return
