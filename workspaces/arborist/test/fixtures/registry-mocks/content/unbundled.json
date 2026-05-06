@@ -1,0 +1,26 @@
+{
+  "_id": "unbundled",
+  "name": "unbundled",
+  "dist-tags": {
+    "latest": "1.0.0"
+  },
+  "versions": {
+    "1.0.0": {
+      "name": "unbundled",
+      "version": "1.0.0",
+      "_id": "unbundled@1.0.0",
+      "dist": {
+        "integrity": "sha512-BIr/QS7krUaXYh6xej4jHpcW+IpNFr4Yi9PNxIFDHhy4umfhX84byNpjXoOdmZH0+EqV+CDN/os5uCVdvFNbsw==",
+        "shasum": "bcbb5da612a0bfef2231da83fc27360229e80d22",
+        "tarball": "https://registry.npmjs.org/unbundled/-/unbundled-1.0.0.tgz",
+        "fileCount": 1,
+        "unpackedSize": 38
+      }
+    }
+  },
+  "time": {
+    "created": "2024-01-01T00:00:00.000Z",
+    "1.0.0": "2024-01-01T00:00:00.000Z",
+    "modified": "2024-01-01T00:00:00.000Z"
+  }
+}

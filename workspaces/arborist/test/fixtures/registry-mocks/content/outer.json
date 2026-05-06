@@ -1,0 +1,32 @@
+{
+  "_id": "outer",
+  "name": "outer",
+  "dist-tags": {
+    "latest": "1.0.0"
+  },
+  "versions": {
+    "1.0.0": {
+      "name": "outer",
+      "version": "1.0.0",
+      "dependencies": {
+        "inner": "*"
+      },
+      "bundleDependencies": [
+        "inner"
+      ],
+      "_id": "outer@1.0.0",
+      "dist": {
+        "integrity": "sha512-6dm/R2nyXx7ovYPvHMTWnd4pSCVDPbVVEYeee+LTwJqaIF278QCdHTeM5T20lucoyzZ+g0nsU+W2jCuWRes70Q==",
+        "shasum": "7f5c1d023012c3b92712711a1f7f7d2246989ed8",
+        "tarball": "https://registry.npmjs.org/outer/-/outer-1.0.0.tgz",
+        "fileCount": 2,
+        "unpackedSize": 161
+      }
+    }
+  },
+  "time": {
+    "created": "2024-01-01T00:00:00.000Z",
+    "1.0.0": "2024-01-01T00:00:00.000Z",
+    "modified": "2024-01-01T00:00:00.000Z"
+  }
+}
