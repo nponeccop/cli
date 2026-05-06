@@ -52557,3 +52557,138 @@ Object {
   "version": "1.0.0",
 }
 `
+
+exports[`test/arborist/reify.js TAP bundled dep with non-bundled transitive dep is written to lockfile > lockfile 1`] = `
+{
+  "name": "my-app",
+  "version": "1.0.0",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "my-app",
+      "version": "1.0.0",
+      "dependencies": {
+        "outer": "*"
+      }
+    },
+    "node_modules/outer": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/outer/-/outer-1.0.0.tgz",
+      "integrity": "sha512-6dm/R2nyXx7ovYPvHMTWnd4pSCVDPbVVEYeee+LTwJqaIF278QCdHTeM5T20lucoyzZ+g0nsU+W2jCuWRes70Q==",
+      "bundleDependencies": [
+        "inner"
+      ],
+      "dependencies": {
+        "inner": "*"
+      }
+    },
+    "node_modules/outer/node_modules/inner": {
+      "version": "1.0.0",
+      "inBundle": true,
+      "dependencies": {
+        "unbundled": "*"
+      }
+    },
+    "node_modules/unbundled": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/unbundled/-/unbundled-1.0.0.tgz",
+      "integrity": "sha512-BIr/QS7krUaXYh6xej4jHpcW+IpNFr4Yi9PNxIFDHhy4umfhX84byNpjXoOdmZH0+EqV+CDN/os5uCVdvFNbsw==",
+      "extraneous": true
+    }
+  }
+}
+
+`
+
+exports[`test/arborist/reify.js TAP bundled dep with non-bundled transitive dep is written to lockfile > tree 1`] = `
+ArboristNode {
+  "children": Map {
+    "outer" => ArboristNode {
+      "bundleDependencies": Array [
+        "inner",
+      ],
+      "children": Map {
+        "inner" => ArboristNode {
+          "bundled": true,
+          "bundler": "node_modules/outer",
+          "edgesIn": Set {
+            EdgeIn {
+              "from": "node_modules/outer",
+              "name": "inner",
+              "spec": "*",
+              "type": "prod",
+            },
+          },
+          "edgesOut": Map {
+            "unbundled" => EdgeOut {
+              "name": "unbundled",
+              "spec": "*",
+              "to": "node_modules/unbundled",
+              "type": "prod",
+            },
+          },
+          "location": "node_modules/outer/node_modules/inner",
+          "name": "inner",
+          "path": "{CWD}/test/arborist/tap-testdir-reify-bundled-dep-with-non-bundled-transitive-dep-is-written-to-lockfile/node_modules/outer/node_modules/inner",
+          "version": "1.0.0",
+        },
+      },
+      "edgesIn": Set {
+        EdgeIn {
+          "from": "",
+          "name": "outer",
+          "spec": "*",
+          "type": "prod",
+        },
+      },
+      "edgesOut": Map {
+        "inner" => EdgeOut {
+          "name": "inner",
+          "spec": "*",
+          "to": "node_modules/outer/node_modules/inner",
+          "type": "prod",
+        },
+      },
+      "location": "node_modules/outer",
+      "name": "outer",
+      "path": "{CWD}/test/arborist/tap-testdir-reify-bundled-dep-with-non-bundled-transitive-dep-is-written-to-lockfile/node_modules/outer",
+      "resolved": "https://registry.npmjs.org/outer/-/outer-1.0.0.tgz",
+      "version": "1.0.0",
+    },
+    "unbundled" => ArboristNode {
+      "dev": true,
+      "edgesIn": Set {
+        EdgeIn {
+          "from": "node_modules/outer/node_modules/inner",
+          "name": "unbundled",
+          "spec": "*",
+          "type": "prod",
+        },
+      },
+      "extraneous": true,
+      "location": "node_modules/unbundled",
+      "name": "unbundled",
+      "optional": true,
+      "path": "{CWD}/test/arborist/tap-testdir-reify-bundled-dep-with-non-bundled-transitive-dep-is-written-to-lockfile/node_modules/unbundled",
+      "peer": true,
+      "resolved": "https://registry.npmjs.org/unbundled/-/unbundled-1.0.0.tgz",
+      "version": "1.0.0",
+    },
+  },
+  "edgesOut": Map {
+    "outer" => EdgeOut {
+      "name": "outer",
+      "spec": "*",
+      "to": "node_modules/outer",
+      "type": "prod",
+    },
+  },
+  "isProjectRoot": true,
+  "location": "",
+  "name": "tap-testdir-reify-bundled-dep-with-non-bundled-transitive-dep-is-written-to-lockfile",
+  "packageName": "my-app",
+  "path": "{CWD}/test/arborist/tap-testdir-reify-bundled-dep-with-non-bundled-transitive-dep-is-written-to-lockfile",
+  "version": "1.0.0",
+}
+`

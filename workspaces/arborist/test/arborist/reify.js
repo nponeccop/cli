@@ -3901,16 +3901,7 @@ t.test('externalOptionalDependencies excludes inert optional node with installSt
 t.test('bundled dep with non-bundled transitive dep is written to lockfile', async t => {
   const path = fixture(t, 'bundled-dep-transitive')
   createRegistry(t, true)
-  const arb = newArb({ path })
-  await arb.reify()
-
-  const lock = JSON.parse(fs.readFileSync(resolve(path, 'package-lock.json'), 'utf8'))
-  const pkgs = lock.packages
-
-  t.ok(pkgs['node_modules/outer'], 'outer is in the lockfile')
-  t.ok(pkgs['node_modules/outer/node_modules/inner'], 'inner (bundled) is in the lockfile')
-  t.ok(pkgs['node_modules/unbundled'],
-    'unbundled (non-bundled transitive dep of a bundled pkg) is written to lockfile')
-  t.equal(pkgs['node_modules/unbundled']?.version, '1.0.0',
-    'unbundled version is correct in lockfile')
+  const tree = await reify(path)
+  t.matchSnapshot(printTree(tree), 'tree')
+  t.matchSnapshot(fs.readFileSync(path + '/package-lock.json', 'utf8'), 'lockfile')
 })
