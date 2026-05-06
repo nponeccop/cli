@@ -3899,8 +3899,8 @@ t.test('externalOptionalDependencies excludes inert optional node with installSt
 // Before the fix, reify() would not resolve or record unbundled in the lock
 // file, causing npm ci to fail with "Missing: unbundled from lock file".
 t.test('bundled dep with non-bundled transitive dep is written to lockfile', async t => {
-  createRegistry(t, true)
   const path = fixture(t, 'bundled-dep-transitive')
+  createRegistry(t, true)
   const arb = newArb({ path })
   await arb.reify()
 
